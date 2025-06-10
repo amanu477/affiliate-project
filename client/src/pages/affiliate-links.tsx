@@ -250,84 +250,121 @@ export default function AffiliateLinks() {
             </CardContent>
           </Card>
         ) : (
-          links.map((link: AffiliateLink) => (
-            <Card key={link.id} className="relative">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-lg font-semibold text-gray-800 mb-1">
-                      {link.title}
-                    </CardTitle>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={link.isActive ? "default" : "secondary"}>
-                        {link.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                      <span className="text-sm text-gray-500">
-                        {link.clicks} clicks
-                      </span>
+          links.map((link: AffiliateLink) => {
+            // Extract platform from URL
+            const getPlatformFromUrl = (url: string) => {
+              if (url.includes('shareasale.com')) return 'ShareASale';
+              if (url.includes('clickbank.com')) return 'ClickBank';
+              if (url.includes('amazon.com') || url.includes('affiliate-program.amazon')) return 'Amazon Associates';
+              if (url.includes('cj.com')) return 'Commission Junction';
+              if (url.includes('impact.com')) return 'Impact Radius';
+              if (url.includes('rakutenadvertising.com')) return 'Rakuten Advertising';
+              return 'Direct';
+            };
+
+            const platform = getPlatformFromUrl(link.url);
+            const conversionRate = link.clicks > 0 ? ((link.conversions || 0) / link.clicks) * 100 : 0;
+
+            return (
+              <Card key={link.id} className="relative">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <CardTitle className="text-lg font-semibold text-gray-800 mb-1">
+                        {link.name}
+                      </CardTitle>
+                      <div className="flex items-center space-x-2 mb-2">
+                        <Badge variant="default" className="bg-blue-100 text-blue-800">
+                          {platform}
+                        </Badge>
+                        <Badge variant={link.isActive ? "default" : "secondary"}>
+                          {link.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                        {link.category && (
+                          <Badge variant="outline" className="capitalize">
+                            {link.category}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-4 text-sm text-gray-500">
+                        <span>{link.clicks || 0} clicks</span>
+                        <span>{link.conversions || 0} conversions</span>
+                        <span>{conversionRate.toFixed(1)}% CTR</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex space-x-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => handleEdit(link)}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => deleteMutation.mutate(link.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent>
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600 mb-1">Short URL</p>
-                    <div className="flex items-center space-x-2">
-                      <code className="text-sm bg-gray-100 px-2 py-1 rounded flex-1 truncate">
-                        {link.shortUrl}
-                      </code>
+                    <div className="flex space-x-1">
                       <Button
                         size="sm"
-                        variant="outline"
-                        onClick={() => copyToClipboard(link.shortUrl)}
+                        variant="ghost"
+                        onClick={() => handleEdit(link)}
                       >
-                        <Copy className="w-3 h-3" />
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => deleteMutation.mutate(link.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                   </div>
+                </CardHeader>
+                
+                <CardContent>
+                  <div className="space-y-3">
+                    {link.description && (
+                      <p className="text-sm text-gray-600">{link.description}</p>
+                    )}
+                    
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 mb-1">Tracking URL</p>
+                      <div className="flex items-center space-x-2">
+                        <code className="text-sm bg-gray-100 px-2 py-1 rounded flex-1 truncate">
+                          {link.url}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => copyToClipboard(link.url)}
+                        >
+                          <Copy className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => window.open(link.url, '_blank')}
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
 
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Revenue</span>
-                    <span className="font-semibold text-green-600">
-                      ${parseFloat(link.revenue || "0").toFixed(2)}
-                    </span>
-                  </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600">Revenue</span>
+                      <span className="font-semibold text-green-600">
+                        ${parseFloat(link.revenue || "0").toFixed(2)}
+                      </span>
+                    </div>
 
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Conversions</span>
-                    <span className="font-semibold">
-                      {link.conversions}
-                    </span>
-                  </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600">Conversions</span>
+                      <span className="font-semibold">
+                        {link.conversions || 0}
+                      </span>
+                    </div>
 
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Conversion Rate</span>
                     <span className="font-semibold">
-                      {link.clicks > 0 ? ((link.conversions / link.clicks) * 100).toFixed(1) : 0}%
+                      {conversionRate.toFixed(1)}%
                     </span>
                   </div>
                 </div>
               </CardContent>
             </Card>
-          ))
+            );
+          })
         )}
       </div>
     </div>
