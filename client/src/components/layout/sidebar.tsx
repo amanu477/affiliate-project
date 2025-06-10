@@ -43,16 +43,14 @@ export default function Sidebar() {
           const isActive = location === item.href;
           
           return (
-            <Link key={item.name} href={item.href}>
-              <a className={cn(
-                "flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
-                isActive
-                  ? "text-primary bg-blue-50"
-                  : "text-gray-600 hover:text-primary hover:bg-gray-50"
-              )}>
-                <Icon className="w-5 h-5 mr-3" />
-                {item.name}
-              </a>
+            <Link key={item.name} href={item.href} className={cn(
+              "flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
+              isActive
+                ? "text-primary bg-blue-50"
+                : "text-gray-600 hover:text-primary hover:bg-gray-50"
+            )}>
+              <Icon className="w-5 h-5 mr-3" />
+              {item.name}
             </Link>
           );
         })}
