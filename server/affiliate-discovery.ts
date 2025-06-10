@@ -208,7 +208,7 @@ export async function autoCreateAffiliateLinks(userId: number, niche: string, co
         userId,
         type: "affiliate_link_created",
         title: `Auto-discovered: ${product.name}`,
-        amount: `${product.estimatedCommission}% commission`,
+        amount: null,
         entityId: null
       });
     }
@@ -231,7 +231,7 @@ export async function optimizeExistingLinks(userId: number): Promise<void> {
           userId,
           type: "optimization_suggestion",
           title: `Low conversion rate for ${link.name}`,
-          amount: `${conversionRate.toFixed(1)}% conversion`,
+          amount: null,
           entityId: link.id
         });
       } else if (conversionRate > 5) {
@@ -240,7 +240,7 @@ export async function optimizeExistingLinks(userId: number): Promise<void> {
           userId,
           type: "scaling_opportunity",
           title: `High performer: ${link.name}`,
-          amount: `${conversionRate.toFixed(1)}% conversion`,
+          amount: null,
           entityId: link.id
         });
       }
