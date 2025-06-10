@@ -305,6 +305,8 @@ export class MemStorage implements IStorage {
       ...insertActivity,
       id,
       createdAt: new Date(),
+      amount: insertActivity.amount || null,
+      entityId: insertActivity.entityId || null,
     };
     this.activities.set(id, activity);
     return activity;
