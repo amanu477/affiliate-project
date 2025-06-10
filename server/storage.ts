@@ -7,6 +7,8 @@ import {
   type Analytics, type InsertAnalytics,
   type Activity, type InsertActivity
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, gte, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -313,4 +315,277 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database Storage Implementation
+export class DatabaseStorage implements IStorage {
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  // Affiliate Links
+  async getAffiliateLinks(userId: number): Promise<AffiliateLink[]> {
+    return await db.select().from(affiliateLinks).where(eq(affiliateLinks.userId, userId));
+  }
+
+  async getAffiliateLinkById(id: number): Promise<AffiliateLink | undefined> {
+    const [link] = await db.select().from(affiliateLinks).where(eq(affiliateLinks.id, id));
+    return link || undefined;
+  }
+
+  async createAffiliateLink(insertLink: InsertAffiliateLink): Promise<AffiliateLink> {
+    const [link] = await db
+      .insert(affiliateLinks)
+      .values(insertLink)
+      .returning();
+    return link;
+  }
+
+  async updateAffiliateLink(id: number, updates: Partial<InsertAffiliateLink>): Promise<AffiliateLink | undefined> {
+    const [link] = await db
+      .update(affiliateLinks)
+      .set(updates)
+      .where(eq(affiliateLinks.id, id))
+      .returning();
+    return link || undefined;
+  }
+
+  async deleteAffiliateLink(id: number): Promise<boolean> {
+    const result = await db.delete(affiliateLinks).where(eq(affiliateLinks.id, id));
+    return result.rowCount > 0;
+  }
+
+  async incrementLinkClicks(id: number): Promise<void> {
+    await db
+      .update(affiliateLinks)
+      .set({ clicks: sql`${affiliateLinks.clicks} + 1` })
+      .where(eq(affiliateLinks.id, id));
+  }
+
+  async incrementLinkConversions(id: number, revenue: number): Promise<void> {
+    await db
+      .update(affiliateLinks)
+      .set({ 
+        conversions: sql`${affiliateLinks.conversions} + 1`,
+        revenue: sql`${affiliateLinks.revenue} + ${revenue}`
+      })
+      .where(eq(affiliateLinks.id, id));
+  }
+
+  // Social Posts
+  async getSocialPosts(userId: number): Promise<SocialPost[]> {
+    return await db.select().from(socialPosts).where(eq(socialPosts.userId, userId));
+  }
+
+  async getSocialPostById(id: number): Promise<SocialPost | undefined> {
+    const [post] = await db.select().from(socialPosts).where(eq(socialPosts.id, id));
+    return post || undefined;
+  }
+
+  async createSocialPost(insertPost: InsertSocialPost): Promise<SocialPost> {
+    const [post] = await db
+      .insert(socialPosts)
+      .values(insertPost)
+      .returning();
+    return post;
+  }
+
+  async updateSocialPost(id: number, updates: Partial<InsertSocialPost>): Promise<SocialPost | undefined> {
+    const [post] = await db
+      .update(socialPosts)
+      .set(updates)
+      .where(eq(socialPosts.id, id))
+      .returning();
+    return post || undefined;
+  }
+
+  async deleteSocialPost(id: number): Promise<boolean> {
+    const result = await db.delete(socialPosts).where(eq(socialPosts.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getScheduledPosts(userId: number): Promise<SocialPost[]> {
+    return await db
+      .select()
+      .from(socialPosts)
+      .where(
+        and(
+          eq(socialPosts.userId, userId),
+          eq(socialPosts.status, "scheduled")
+        )
+      );
+  }
+
+  // Leads
+  async getLeads(userId: number): Promise<Lead[]> {
+    return await db.select().from(leads).where(eq(leads.userId, userId));
+  }
+
+  async getLeadById(id: number): Promise<Lead | undefined> {
+    const [lead] = await db.select().from(leads).where(eq(leads.id, id));
+    return lead || undefined;
+  }
+
+  async createLead(insertLead: InsertLead): Promise<Lead> {
+    const [lead] = await db
+      .insert(leads)
+      .values(insertLead)
+      .returning();
+    return lead;
+  }
+
+  async updateLead(id: number, updates: Partial<InsertLead>): Promise<Lead | undefined> {
+    const [lead] = await db
+      .update(leads)
+      .set(updates)
+      .where(eq(leads.id, id))
+      .returning();
+    return lead || undefined;
+  }
+
+  async deleteLead(id: number): Promise<boolean> {
+    const result = await db.delete(leads).where(eq(leads.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Analytics
+  async getAnalytics(userId: number, days: number): Promise<Analytics[]> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+    
+    return await db
+      .select()
+      .from(analytics)
+      .where(
+        and(
+          eq(analytics.userId, userId),
+          gte(analytics.date, startDate)
+        )
+      )
+      .orderBy(analytics.date);
+  }
+
+  async upsertAnalytics(insertAnalytics: InsertAnalytics): Promise<Analytics> {
+    const [existing] = await db
+      .select()
+      .from(analytics)
+      .where(
+        and(
+          eq(analytics.userId, insertAnalytics.userId),
+          eq(analytics.date, insertAnalytics.date)
+        )
+      );
+
+    if (existing) {
+      const [updated] = await db
+        .update(analytics)
+        .set(insertAnalytics)
+        .where(eq(analytics.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(analytics)
+        .values(insertAnalytics)
+        .returning();
+      return created;
+    }
+  }
+
+  async getDashboardMetrics(userId: number): Promise<{
+    totalClicks: number;
+    conversionRate: number;
+    activeLinks: number;
+    newLeads: number;
+    dailyRevenue: number;
+    totalRevenue: number;
+  }> {
+    // Get affiliate links metrics
+    const linksData = await db
+      .select({
+        totalClicks: sql<number>`sum(${affiliateLinks.clicks})`,
+        totalConversions: sql<number>`sum(${affiliateLinks.conversions})`,
+        totalRevenue: sql<number>`sum(${affiliateLinks.revenue})`,
+        activeLinks: sql<number>`count(*)`
+      })
+      .from(affiliateLinks)
+      .where(eq(affiliateLinks.userId, userId));
+
+    // Get today's leads
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const [todayLeads] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(leads)
+      .where(
+        and(
+          eq(leads.userId, userId),
+          gte(leads.createdAt, today),
+          sql`${leads.createdAt} < ${tomorrow}`
+        )
+      );
+
+    // Get today's revenue
+    const [todayAnalytics] = await db
+      .select()
+      .from(analytics)
+      .where(
+        and(
+          eq(analytics.userId, userId),
+          eq(analytics.date, today)
+        )
+      );
+
+    const metrics = linksData[0];
+    const totalClicks = metrics?.totalClicks || 0;
+    const totalConversions = metrics?.totalConversions || 0;
+    const totalRevenue = metrics?.totalRevenue || 0;
+    const activeLinks = metrics?.activeLinks || 0;
+    const newLeads = todayLeads?.count || 0;
+    const dailyRevenue = parseFloat(todayAnalytics?.totalRevenue || "0");
+
+    return {
+      totalClicks,
+      conversionRate: totalClicks > 0 ? (totalConversions / totalClicks) * 100 : 0,
+      activeLinks,
+      newLeads,
+      dailyRevenue,
+      totalRevenue,
+    };
+  }
+
+  // Activities
+  async getRecentActivities(userId: number, limit: number): Promise<Activity[]> {
+    return await db
+      .select()
+      .from(activities)
+      .where(eq(activities.userId, userId))
+      .orderBy(desc(activities.createdAt))
+      .limit(limit);
+  }
+
+  async createActivity(insertActivity: InsertActivity): Promise<Activity> {
+    const [activity] = await db
+      .insert(activities)
+      .values(insertActivity)
+      .returning();
+    return activity;
+  }
+}
+
+export const storage = new DatabaseStorage();
