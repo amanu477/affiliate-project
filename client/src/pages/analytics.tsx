@@ -85,7 +85,7 @@ export default function Analytics() {
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${parseFloat(metrics?.totalRevenue || "0").toFixed(2)}</div>
+            <div className="text-2xl font-bold">${parseFloat((metrics as any)?.totalRevenue || "0").toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 text-green-500 mr-1" />
               +12.5% from last period
@@ -100,7 +100,7 @@ export default function Analytics() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${(parseFloat(metrics?.totalRevenue || "0") / parseInt(timeRange)).toFixed(2)}
+              ${(parseFloat((metrics as any)?.totalRevenue || "0") / parseInt(timeRange)).toFixed(2)}
             </div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 text-green-500 mr-1" />
@@ -115,7 +115,7 @@ export default function Analytics() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics?.conversionRate?.toFixed(1) || "0.0"}%</div>
+            <div className="text-2xl font-bold">{((metrics as any)?.conversionRate || 0).toFixed(1)}%</div>
             <p className="text-xs text-muted-foreground">
               <TrendingDown className="inline h-3 w-3 text-red-500 mr-1" />
               -2.1% from last period
