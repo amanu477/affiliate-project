@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { storage } from "./storage";
 import { InsertAffiliateLink } from "@shared/schema";
+import { getProductsForNiche } from "./templates";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -61,51 +62,63 @@ const TOP_AFFILIATE_PROGRAMS: AffiliateProgramInfo[] = [
 ];
 
 export async function discoverProfitableProducts(niche: string, budget: number = 0): Promise<ProductRecommendation[]> {
-  const prompt = `As an expert affiliate marketer, analyze the "${niche}" niche and recommend 10 highly profitable products/services for affiliate marketing.
-
-Consider:
-- High conversion rates
-- Good commission rates (prefer 20%+)
-- Strong market demand
-- Low competition
-- Trending products
-- Budget: ${budget > 0 ? `$${budget}` : 'any'}
-
-For each product, provide:
-1. Product name
-2. Category
-3. Estimated commission rate (%)
-4. Best affiliate program
-5. Search query to find it
-6. Why it's profitable
-7. Market demand level
-8. Competition level
-
-Respond in JSON format with array of products.`;
-
-  try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-      messages: [
-        {
-          role: "system",
-          content: "You are an expert affiliate marketing analyst. Provide detailed, actionable product recommendations in valid JSON format."
-        },
-        {
-          role: "user",
-          content: prompt
-        }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.7
-    });
-
-    const result = JSON.parse(response.choices[0].message.content || "{}");
-    return result.products || [];
-  } catch (error) {
-    console.error("Error discovering products:", error);
-    return [];
+  // Always use template-based product discovery to avoid API quota issues
+  const templateProducts = getProductsForNiche(niche);
+  
+  console.log(`Discovering products for niche: ${niche}, found ${templateProducts.length} template products`);
+  
+  if (templateProducts.length > 0) {
+    const recommendations = templateProducts.map(product => ({
+      name: product.name,
+      category: product.category,
+      estimatedCommission: product.estimatedCommission,
+      affiliateProgram: "Multiple Programs Available",
+      searchQuery: `${product.name} affiliate program`,
+      reasoning: product.description,
+      marketDemand: product.marketDemand,
+      competitionLevel: product.competitionLevel
+    }));
+    
+    console.log(`Returning ${recommendations.length} product recommendations`);
+    return recommendations;
   }
+
+  // Create generic products for unsupported niches
+  const genericProducts: ProductRecommendation[] = [
+    {
+      name: `${niche.charAt(0).toUpperCase() + niche.slice(1)} Starter Kit`,
+      category: "beginner tools",
+      estimatedCommission: 20,
+      affiliateProgram: "Multiple Programs Available",
+      searchQuery: `${niche} starter kit affiliate`,
+      reasoning: `Essential starter kit for ${niche} enthusiasts`,
+      marketDemand: "medium" as const,
+      competitionLevel: "medium" as const
+    },
+    {
+      name: `${niche.charAt(0).toUpperCase() + niche.slice(1)} Course`,
+      category: "education",
+      estimatedCommission: 35,
+      affiliateProgram: "Multiple Programs Available",
+      searchQuery: `${niche} course affiliate`,
+      reasoning: `Comprehensive ${niche} training course`,
+      marketDemand: "high" as const,
+      competitionLevel: "low" as const
+    },
+    {
+      name: `Premium ${niche.charAt(0).toUpperCase() + niche.slice(1)} Tool`,
+      category: "tools",
+      estimatedCommission: 25,
+      affiliateProgram: "Multiple Programs Available", 
+      searchQuery: `${niche} tools affiliate`,
+      reasoning: `Professional-grade tool for ${niche}`,
+      marketDemand: "medium" as const,
+      competitionLevel: "medium" as const
+    }
+  ];
+
+  console.log(`No templates found for ${niche}, returning ${genericProducts.length} generic products`);
+  return genericProducts;
 }
 
 export async function generateAffiliateContent(product: ProductRecommendation, platform: string): Promise<{

@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { storage } from "./storage";
 import { InsertSocialPost, InsertActivity } from "@shared/schema";
 import { discoverProfitableProducts, generateAffiliateContent } from "./affiliate-discovery";
+import { getTemplatesForNiche, generateContentFromTemplate } from "./templates";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -60,19 +61,41 @@ export async function generateDailyContent(userId: number, plan: ContentPlan): P
 }
 
 async function createScheduledPost(userId: number, platform: string, niche: string): Promise<void> {
-  const contentTypes = [
-    "product_review",
-    "comparison",
-    "tips_and_tricks", 
-    "problem_solution",
-    "trending_topic",
-    "educational",
-    "behind_scenes"
-  ];
+  try {
+    // Use templates first to avoid API quota issues
+    const templates = getTemplatesForNiche(niche, platform);
+    
+    if (templates.length > 0) {
+      const randomTemplate = templates[Math.floor(Math.random() * templates.length)];
+      const generatedContent = generateContentFromTemplate(randomTemplate);
+      
+      const scheduledTime = getOptimalPostTime(platform);
+      
+      await storage.createSocialPost({
+        userId,
+        content: generatedContent.content,
+        platform,
+        status: "scheduled",
+        scheduledAt: scheduledTime,
+        affiliateLinkId: null,
+        engagement: 0
+      });
+      
+      return;
+    }
 
-  const randomType = contentTypes[Math.floor(Math.random() * contentTypes.length)];
-  
-  const prompt = `Create engaging ${platform} content for the ${niche} niche.
+    // Fallback to AI if no templates available for this niche
+    const contentTypes = [
+      "product_review",
+      "comparison", 
+      "tips_and_tricks",
+      "problem_solution",
+      "educational"
+    ];
+
+    const randomType = contentTypes[Math.floor(Math.random() * contentTypes.length)];
+    
+    const prompt = `Create engaging ${platform} content for the ${niche} niche.
 
 Content type: ${randomType}
 Requirements:
@@ -91,7 +114,6 @@ Provide:
 
 Respond in JSON format.`;
 
-  try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -110,7 +132,6 @@ Respond in JSON format.`;
 
     const result = JSON.parse(response.choices[0].message.content || "{}");
     
-    // Schedule post for optimal time
     const scheduledTime = getOptimalPostTime(platform);
     
     await storage.createSocialPost({
