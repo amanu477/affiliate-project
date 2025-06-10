@@ -16,6 +16,13 @@ import {
 } from "./openai";
 import { discoverProfitableProducts, autoCreateAffiliateLinks, optimizeExistingLinks } from "./affiliate-discovery";
 import { generateDailyContent, autoOptimizeContent, runAutomationCycle } from "./auto-content";
+import { 
+  discoverAffiliateOpportunities, 
+  autoAddAffiliateLinks, 
+  runComprehensiveDiscovery,
+  scheduleAutomaticDiscovery,
+  AFFILIATE_PLATFORMS 
+} from "./auto-affiliate-discovery";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEMO_USER_ID = 1;
@@ -384,6 +391,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: "Automation cycle completed successfully" });
     } catch (error) {
       res.status(500).json({ error: "Failed to run automation cycle" });
+    }
+  });
+
+  // Advanced Multi-Platform Affiliate Discovery
+  app.get("/api/affiliate-platforms", async (req, res) => {
+    try {
+      res.json({ platforms: AFFILIATE_PLATFORMS });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch affiliate platforms" });
+    }
+  });
+
+  app.post("/api/automation/discover-opportunities", async (req, res) => {
+    try {
+      const { niche } = req.body;
+      const opportunities = await discoverAffiliateOpportunities(niche, DEMO_USER_ID);
+      res.json({ opportunities });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to discover affiliate opportunities" });
+    }
+  });
+
+  app.post("/api/automation/auto-add-links", async (req, res) => {
+    try {
+      const { niche, maxLinks = 5 } = req.body;
+      const result = await autoAddAffiliateLinks(DEMO_USER_ID, niche, maxLinks);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to auto-add affiliate links" });
+    }
+  });
+
+  app.post("/api/automation/comprehensive-discovery", async (req, res) => {
+    try {
+      const result = await runComprehensiveDiscovery(DEMO_USER_ID);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to run comprehensive discovery" });
+    }
+  });
+
+  app.post("/api/automation/schedule-discovery", async (req, res) => {
+    try {
+      await scheduleAutomaticDiscovery(DEMO_USER_ID);
+      res.json({ success: true, message: "Automatic discovery scheduled" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to schedule automatic discovery" });
     }
   });
 
