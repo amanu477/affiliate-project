@@ -14,6 +14,8 @@ import {
   analyzeContentPerformance,
   type ContentGenerationRequest 
 } from "./openai";
+import { discoverProfitableProducts, autoCreateAffiliateLinks, optimizeExistingLinks } from "./affiliate-discovery";
+import { generateDailyContent, autoOptimizeContent, runAutomationCycle } from "./auto-content";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEMO_USER_ID = 1;
@@ -322,6 +324,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       res.status(400).json({ error: "Failed to delete lead" });
+    }
+  });
+
+  // Automation Endpoints
+  app.post("/api/automation/discover-products", async (req, res) => {
+    try {
+      const { niche, budget = 0 } = req.body;
+      const products = await discoverProfitableProducts(niche, budget);
+      res.json({ products });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to discover products" });
+    }
+  });
+
+  app.post("/api/automation/auto-create-links", async (req, res) => {
+    try {
+      const { niche, count = 5 } = req.body;
+      await autoCreateAffiliateLinks(DEMO_USER_ID, niche, count);
+      res.json({ success: true, message: `Auto-created ${count} affiliate links for ${niche}` });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to auto-create affiliate links" });
+    }
+  });
+
+  app.post("/api/automation/optimize-links", async (req, res) => {
+    try {
+      await optimizeExistingLinks(DEMO_USER_ID);
+      res.json({ success: true, message: "Link optimization analysis completed" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to optimize links" });
+    }
+  });
+
+  app.post("/api/automation/generate-content", async (req, res) => {
+    try {
+      const { niche, platforms = ["instagram", "tiktok"], postsPerDay = 2 } = req.body;
+      const contentPlan = { niche, platforms, postsPerDay, contentTypes: ["educational", "promotional"] };
+      await generateDailyContent(DEMO_USER_ID, contentPlan);
+      res.json({ success: true, message: `Generated content for ${platforms.join(", ")}` });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate content" });
+    }
+  });
+
+  app.post("/api/automation/optimize-content", async (req, res) => {
+    try {
+      await autoOptimizeContent(DEMO_USER_ID);
+      res.json({ success: true, message: "Content optimization completed" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to optimize content" });
+    }
+  });
+
+  app.post("/api/automation/run-cycle", async (req, res) => {
+    try {
+      const { niche } = req.body;
+      await runAutomationCycle(DEMO_USER_ID, niche);
+      res.json({ success: true, message: "Automation cycle completed successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to run automation cycle" });
     }
   });
 

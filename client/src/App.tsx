@@ -11,6 +11,7 @@ import SocialScheduler from "@/pages/social-scheduler";
 import AIContent from "@/pages/ai-content";
 import Leads from "@/pages/leads";
 import Analytics from "@/pages/analytics";
+import Automation from "@/pages/automation";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/ai-content" component={AIContent} />
       <Route path="/leads" component={Leads} />
       <Route path="/analytics" component={Analytics} />
+      <Route path="/automation" component={Automation} />
       <Route component={NotFound} />
     </Switch>
   );
