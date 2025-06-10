@@ -7,7 +7,8 @@ import {
   Users, 
   BarChart3, 
   Settings,
-  TrendingUp
+  TrendingUp,
+  Zap
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ const navigation = [
   { name: "Affiliate Links", href: "/affiliate-links", icon: LinkIcon },
   { name: "Social Scheduler", href: "/social-scheduler", icon: Calendar },
   { name: "AI Content", href: "/ai-content", icon: Bot },
+  { name: "Automation", href: "/automation", icon: Zap },
   { name: "Leads", href: "/leads", icon: Users },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "Settings", href: "/settings", icon: Settings },
