@@ -84,64 +84,37 @@ async function createScheduledPost(userId: number, platform: string, niche: stri
       return;
     }
 
-    // Fallback to AI if no templates available for this niche
-    const contentTypes = [
-      "product_review",
-      "comparison", 
-      "tips_and_tricks",
-      "problem_solution",
-      "educational"
-    ];
+    // Use generic template as fallback
+    const genericTemplate = {
+      type: "general",
+      title: `${niche.charAt(0).toUpperCase() + niche.slice(1)} Content`,
+      content: `Discover amazing ${niche} products that will transform your life! 🌟 Check out our latest recommendations and find what works best for you.`,
+      hashtags: [`#${niche}`, "#lifestyle", "#recommendations", "#quality", "#deals"],
+      platform,
+      niche
+    };
 
-    const randomType = contentTypes[Math.floor(Math.random() * contentTypes.length)];
-    
-    const prompt = `Create engaging ${platform} content for the ${niche} niche.
-
-Content type: ${randomType}
-Requirements:
-- Authentic and valuable
-- Naturally include affiliate opportunities
-- Platform-optimized for ${platform}
-- Include compelling hook
-- Add clear call-to-action
-- Use trending hashtags
-
-Provide:
-1. Main content text
-2. Hashtags (10-15)
-3. Best posting time
-4. Engagement strategy
-
-Respond in JSON format.`;
-
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        {
-          role: "system",
-          content: "You are an expert social media manager specializing in affiliate marketing. Create authentic, high-converting content."
-        },
-        {
-          role: "user",
-          content: prompt
-        }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.8
-    });
-
-    const result = JSON.parse(response.choices[0].message.content || "{}");
+    const templateContent = generateContentFromTemplate(genericTemplate);
+    const content = templateContent.content;
+    const hashtags = templateContent.hashtags;
     
     const scheduledTime = getOptimalPostTime(platform);
     
     await storage.createSocialPost({
       userId,
-      content: result.content || "",
       platform,
-      status: "scheduled",
-      scheduledAt: scheduledTime,
-      affiliateLinkId: null,
-      engagement: 0
+      content,
+      hashtags: hashtags.join(', '),
+      scheduledFor: scheduledTime,
+      status: 'scheduled'
+    });
+
+    await storage.createActivity({
+      userId,
+      type: "content_generated",
+      title: `Scheduled ${platform} post for ${scheduledTime.toLocaleDateString()}`,
+      amount: null,
+      entityId: null
     });
 
   } catch (error) {
