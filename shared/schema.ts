@@ -11,9 +11,10 @@ export const users = pgTable("users", {
 export const affiliateLinks = pgTable("affiliate_links", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
-  title: text("title").notNull(),
-  originalUrl: text("original_url").notNull(),
-  shortUrl: text("short_url").notNull().unique(),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  description: text("description"),
+  category: text("category"),
   clicks: integer("clicks").default(0),
   conversions: integer("conversions").default(0),
   revenue: decimal("revenue", { precision: 10, scale: 2 }).default("0.00"),

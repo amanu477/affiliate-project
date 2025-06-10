@@ -185,7 +185,7 @@ export async function autoCreateAffiliateLinks(userId: number, niche: string, co
         category: product.category,
         clicks: 0,
         conversions: 0,
-        revenue: 0
+        revenue: "0.00"
       };
 
       await storage.createAffiliateLink(affiliateLink);
