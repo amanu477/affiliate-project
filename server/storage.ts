@@ -157,6 +157,8 @@ export class MemStorage implements IStorage {
       engagement: insertPost.engagement || 0,
       createdAt: new Date(),
       publishedAt: null,
+      scheduledAt: insertPost.scheduledAt || null,
+      affiliateLinkId: insertPost.affiliateLinkId || null,
     };
     this.socialPosts.set(id, post);
     return post;
@@ -200,6 +202,9 @@ export class MemStorage implements IStorage {
       id,
       status: insertLead.status || "new",
       createdAt: new Date(),
+      name: insertLead.name || null,
+      source: insertLead.source || null,
+      affiliateLinkId: insertLead.affiliateLinkId || null,
     };
     this.leads.set(id, lead);
     return lead;
@@ -241,7 +246,14 @@ export class MemStorage implements IStorage {
       return updated;
     } else {
       const id = this.currentId++;
-      const analytics: Analytics = { ...insertAnalytics, id };
+      const analytics: Analytics = { 
+        ...insertAnalytics, 
+        id,
+        totalClicks: insertAnalytics.totalClicks || null,
+        totalConversions: insertAnalytics.totalConversions || null,
+        totalRevenue: insertAnalytics.totalRevenue || null,
+        newLeads: insertAnalytics.newLeads || null,
+      };
       this.analytics.set(key, analytics);
       return analytics;
     }
@@ -283,7 +295,7 @@ export class MemStorage implements IStorage {
   async getRecentActivities(userId: number, limit: number): Promise<Activity[]> {
     return Array.from(this.activities.values())
       .filter(activity => activity.userId === userId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
       .slice(0, limit);
   }
 
