@@ -42,20 +42,20 @@ export default function Analytics() {
     );
   }
 
-  const topPerformingLinks = affiliateLinks
-    .sort((a, b) => parseFloat(b.revenue || "0") - parseFloat(a.revenue || "0"))
+  const topPerformingLinks = (affiliateLinks as any[])
+    .sort((a: any, b: any) => parseFloat(b.revenue || "0") - parseFloat(a.revenue || "0"))
     .slice(0, 5);
 
-  const conversionsByPlatform = activities
-    .filter(activity => activity.type === 'click')
-    .reduce((acc, activity) => {
+  const conversionsByPlatform = (activities as any[])
+    .filter((activity: any) => activity.type === 'click')
+    .reduce((acc: any, activity: any) => {
       const platform = "Direct"; // In a real app, you'd track this properly
       acc[platform] = (acc[platform] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
-  const recentSales = activities
-    .filter(activity => activity.type === 'sale')
+  const recentSales = (activities as any[])
+    .filter((activity: any) => activity.type === 'sale')
     .slice(0, 10);
 
   return (
@@ -85,7 +85,7 @@ export default function Analytics() {
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${metrics?.totalRevenue?.toFixed(2) || "0.00"}</div>
+            <div className="text-2xl font-bold">${parseFloat(metrics?.totalRevenue || "0").toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 text-green-500 mr-1" />
               +12.5% from last period
@@ -100,7 +100,7 @@ export default function Analytics() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${((metrics?.totalRevenue || 0) / parseInt(timeRange)).toFixed(2)}
+              ${(parseFloat(metrics?.totalRevenue || "0") / parseInt(timeRange)).toFixed(2)}
             </div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 text-green-500 mr-1" />
@@ -130,7 +130,7 @@ export default function Analytics() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${metrics?.totalClicks > 0 ? ((metrics?.totalRevenue || 0) / metrics.totalClicks).toFixed(2) : "0.00"}
+              ${(metrics as any)?.totalClicks > 0 ? (parseFloat((metrics as any)?.totalRevenue || "0") / parseInt((metrics as any)?.totalClicks || "1")).toFixed(2) : "0.00"}
             </div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 text-green-500 mr-1" />
